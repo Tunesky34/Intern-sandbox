@@ -1,0 +1,70 @@
+---
+- name: Require WG_ENDPOINT (clients need to know where to connect)
+  ansible.builtin.assert:
+    that: wg_endpoint | length > 0
+    fail_msg: "WG_ENDPOINT is empty - set it in config.env (e.g. lab.example.lan:51820)"
+
+# Keys are generated on the machine running Ansible and kept in the team's private state dir.
+# The server only ever sees the PUBLIC key.
+- name: Generate the peer key pair (once)
+  delegate_to: localhost
+  become: false
+  ansible.builtin.shell: |
+    set -e
+    umask 077
+    wg genkey > "{{ state_dir }}/wg-private.key"
+    wg pubkey < "{{ state_dir }}/wg-private.key" > "{{ state_dir }}/wg-public.key"
+  args:
+    creates: "{{ state_dir }}/wg-public.key"
+    executable: /bin/bash
+
+- name: Read the peer's keys
+  delegate_to: localhost
+  become: false
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - "{{ state_dir }}/wg-public.key"
+    - "{{ state_dir }}/wg-private.key"
+  register: wireguard_peer_keys
+  no_log: true
+
+- name: Read the server's public key
+  ansible.builtin.command: "wg show {{ wg_interface }} public-key"
+  register: wireguard_peer_server_pub
+  changed_when: false
+
+- name: Persist the peer in the server config (survives wg-quick restarts)
+  ansible.builtin.blockinfile:
+    path: "/etc/wireguard/{{ wg_interface }}.conf"
+    marker: "# {mark} TEAM {{ team }}"
+    block: |
+      [Peer]
+      # {{ team }}
+      PublicKey = {{ (wireguard_peer_keys.results[0].content | b64decode | trim) }}
+      AllowedIPs = {{ wg_peer_ip }}/32
+
+- name: Add the peer to the running interface now
+  ansible.builtin.command: >-
+    wg set {{ wg_interface }} peer {{ (wireguard_peer_keys.results[0].content | b64decode | trim) }}
+    allowed-ips {{ wg_peer_ip }}/32
+  changed_when: true
+
+- name: Write the client config for the team
+  delegate_to: localhost
+  become: false
+  ansible.builtin.copy:
+    dest: "{{ state_dir }}/wg-client.conf"
+    mode: "0600"
+    content: |
+      [Interface]
+      # {{ team }}
+      PrivateKey = {{ wireguard_peer_keys.results[1].content | b64decode | trim }}
+      Address = {{ wg_peer_ip }}/32
+
+      [Peer]
+      PublicKey = {{ wireguard_peer_server_pub.stdout }}
+      Endpoint = {{ wg_endpoint }}
+      AllowedIPs = {{ wg_subnet_prefix }}.0/24, {{ team_subnet }}
+      PersistentKeepalive = 25
+  no_log: true

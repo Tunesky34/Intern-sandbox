@@ -1,0 +1,65 @@
+---
+# make team-up  ->  Terraform first (VM exists), then this playbook.
+- name: Validate input and register the team VM
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require a well-formed team
+      ansible.builtin.assert:
+        that:
+          - team is match('^lab-team-[0-9]{2}$')
+          - team_number | int >= 1
+          - team_number | int <= 99
+          - vm_ip is defined
+        fail_msg: "Pass -e team=lab-team-03 -e team_number=3 -e state_dir=... -e vm_ip=..."
+
+    - name: Make the private per-team state directory
+      ansible.builtin.file:
+        path: "{{ state_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Register the VM in an in-memory group
+      ansible.builtin.add_host:
+        name: "{{ team }}-vm"
+        groups: sandbox_vm
+        ansible_host: "{{ vm_ip }}"
+        ansible_user: "{{ lookup('env', 'VM_SSH_USER') | default('sandbox', true) }}"
+        ansible_ssh_private_key_file: "{{ lookup('env', 'SSH_PRIVATE_KEY_FILE') }}"
+
+- name: Install software on the team VM
+  hosts: sandbox_vm
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Run vm_base/up
+      ansible.builtin.include_role:
+        name: vm_base
+        tasks_from: up
+
+- name: Create the team's database and user
+  hosts: postgres
+  tasks:
+    - name: Run postgres_team/up
+      ansible.builtin.include_role:
+        name: postgres_team
+        tasks_from: up
+
+- name: Create the team's storage bucket
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Run bucket/up
+      ansible.builtin.include_role:
+        name: bucket
+        tasks_from: up
+
+- name: Add the team's WireGuard peer
+  hosts: wg_server
+  tasks:
+    - name: Run wireguard_peer/up
+      ansible.builtin.include_role:
+        name: wireguard_peer
+        tasks_from: up

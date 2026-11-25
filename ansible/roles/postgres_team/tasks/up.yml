@@ -1,0 +1,41 @@
+---
+- name: Install the Python Postgres driver Ansible needs on the DB host
+  ansible.builtin.package:
+    name: python3-psycopg2
+    state: present
+
+- name: Generate (once) and read the team's DB password; it is stored only in the team state dir
+  ansible.builtin.set_fact:
+    postgres_team_db_password: "{{ lookup('ansible.builtin.password', state_dir + '/db_password length=24 chars=ascii_letters,digits') }}"
+  delegate_to: localhost
+  become: false
+  no_log: true
+
+- name: Create the team's role
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ db_user }}"
+    password: "{{ postgres_team_db_password }}"
+    role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+    login_port: "{{ pg_port }}"
+  no_log: true
+
+- name: Create the team's database owned by that role
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    owner: "{{ db_user }}"
+    login_port: "{{ pg_port }}"
+
+- name: Stop other teams (PUBLIC) connecting to this database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    login_db: "{{ db_name }}"
+    type: database
+    privs: CONNECT
+    roles: PUBLIC
+    state: absent
+    login_port: "{{ pg_port }}"

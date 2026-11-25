@@ -1,0 +1,37 @@
+---
+- name: Install the Python Postgres driver Ansible needs on the DB host
+  ansible.builtin.package:
+    name: python3-psycopg2
+    state: present
+
+# A live connection makes DROP fail ("database is being accessed by other users"), so kick sessions first.
+- name: Terminate any sessions of the team's role or on the team's database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_query:
+    login_port: "{{ pg_port }}"
+    login_db: postgres
+    query: >-
+      SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+      WHERE (usename = %(u)s OR datname = %(d)s) AND pid <> pg_backend_pid()
+    named_args:
+      u: "{{ db_user }}"
+      d: "{{ db_name }}"
+  changed_when: false
+
+- name: Drop the database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    state: absent
+    force: true
+    login_port: "{{ pg_port }}"
+
+- name: Drop the role
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ db_user }}"
+    state: absent
+    login_port: "{{ pg_port }}"

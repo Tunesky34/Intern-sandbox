@@ -1,0 +1,24 @@
+---
+# The server config is the source of truth: we read the public key back out of the team's block,
+# so teardown still works if the local state directory was lost.
+- name: Find the public key recorded for this team on the server
+  ansible.builtin.shell: |
+    set -o pipefail
+    sed -n '/^# BEGIN TEAM {{ team }}$/,/^# END TEAM {{ team }}$/p' \
+      /etc/wireguard/{{ wg_interface }}.conf | awk '/^PublicKey/ {print $3}'
+  args:
+    executable: /bin/bash
+  register: wireguard_peer_team_pub
+  changed_when: false
+  failed_when: false
+
+- name: Remove the peer from the running interface
+  ansible.builtin.command: "wg set {{ wg_interface }} peer {{ item }} remove"
+  loop: "{{ wireguard_peer_team_pub.stdout_lines }}"
+  changed_when: true
+
+- name: Remove the peer block from the server config
+  ansible.builtin.blockinfile:
+    path: "/etc/wireguard/{{ wg_interface }}.conf"
+    marker: "# {mark} TEAM {{ team }}"
+    state: absent

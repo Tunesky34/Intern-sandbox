@@ -1,0 +1,7 @@
+.state/
+config.env
+terraform/.terraform/
+terraform/.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.backup
+*.retry

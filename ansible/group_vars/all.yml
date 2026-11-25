@@ -1,0 +1,14 @@
+# Everything derived from `team` lives here so every role agrees on names.
+team_slug: "{{ team | replace('-', '_') }}"
+db_name: "{{ team_slug }}"
+db_user: "{{ team_slug }}"
+bucket_name: "{{ team }}-bucket"
+
+wg_interface: "{{ lookup('env', 'WG_INTERFACE') | default('wg0', true) }}"
+wg_subnet_prefix: "{{ lookup('env', 'WG_SUBNET_PREFIX') | default('10.88.0', true) }}"
+wg_endpoint: "{{ lookup('env', 'WG_ENDPOINT') }}"
+wg_peer_ip: "{{ wg_subnet_prefix }}.{{ 10 + (team_number | int) }}"
+team_subnet: "10.77.{{ team_number | int }}.0/24"
+
+pg_port: "{{ lookup('env', 'PG_PORT') | default('5432', true) }}"
+s3_endpoint_url: "{{ lookup('env', 'S3_ENDPOINT_URL') }}"
