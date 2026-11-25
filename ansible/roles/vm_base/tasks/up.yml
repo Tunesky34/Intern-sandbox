@@ -1,0 +1,37 @@
+---
+- name: Wait for the VM to accept SSH (cloud-init may still be running)
+  ansible.builtin.wait_for_connection:
+    delay: 5
+    timeout: 300
+
+- name: Gather facts now that we are connected
+  ansible.builtin.setup:
+
+- name: Wait for cloud-init to finish (it holds the apt lock while it runs)
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+
+- name: Install base packages and Docker
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, git, jq, chrony, docker.io]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Start and enable Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Let the sandbox user run docker
+  ansible.builtin.user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: true
+
+- name: Record which team this VM belongs to
+  ansible.builtin.copy:
+    dest: /etc/sandbox-team
+    content: "{{ team }}\n"
+    mode: "0644"

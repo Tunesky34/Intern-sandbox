@@ -1,0 +1,17 @@
+---
+- name: Does the bucket exist?
+  ansible.builtin.command: >-
+    aws {{ ('--endpoint-url ' ~ s3_endpoint_url) if s3_endpoint_url else '' }}
+    s3api head-bucket --bucket {{ bucket_name }}
+  register: bucket_head
+  failed_when: false
+  changed_when: false
+
+# --force deletes every object first, so a non-empty bucket cannot block teardown.
+# (Versioned buckets also need old versions removed - not used in this sandbox; see README "Limits".)
+- name: Empty and delete the bucket
+  ansible.builtin.command: >-
+    aws {{ ('--endpoint-url ' ~ s3_endpoint_url) if s3_endpoint_url else '' }}
+    s3 rb s3://{{ bucket_name }} --force
+  when: bucket_head.rc == 0
+  changed_when: true

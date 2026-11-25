@@ -1,0 +1,40 @@
+---
+# make team-down  ->  this playbook first, then Terraform destroys the VM/network/Nomad objects.
+# Every task is idempotent: running it on a team that is half-built or already gone is fine.
+- name: Validate input
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require a well-formed team
+      ansible.builtin.assert:
+        that:
+          - team is match('^lab-team-[0-9]{2}$')
+          - team_number | int >= 1
+          - state_dir is defined
+
+- name: Remove the WireGuard peer
+  hosts: wg_server
+  tasks:
+    - name: Run wireguard_peer/down
+      ansible.builtin.include_role:
+        name: wireguard_peer
+        tasks_from: down
+
+- name: Remove the database and user
+  hosts: postgres
+  tasks:
+    - name: Run postgres_team/down
+      ansible.builtin.include_role:
+        name: postgres_team
+        tasks_from: down
+
+- name: Remove the bucket (and everything in it)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Run bucket/down
+      ansible.builtin.include_role:
+        name: bucket
+        tasks_from: down

@@ -1,0 +1,16 @@
+---
+# Uses the AWS CLI so it behaves the same against MinIO (lab) and real S3. Credentials come from AWS_* env vars.
+- name: Does the bucket already exist?
+  ansible.builtin.command: >-
+    aws {{ ('--endpoint-url ' ~ s3_endpoint_url) if s3_endpoint_url else '' }}
+    s3api head-bucket --bucket {{ bucket_name }}
+  register: bucket_head
+  failed_when: false
+  changed_when: false
+
+- name: Create the bucket
+  ansible.builtin.command: >-
+    aws {{ ('--endpoint-url ' ~ s3_endpoint_url) if s3_endpoint_url else '' }}
+    s3 mb s3://{{ bucket_name }}
+  when: bucket_head.rc != 0
+  changed_when: true
