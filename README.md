@@ -37,6 +37,9 @@ On the lab host that runs the commands:
 - A lab host running WireGuard (`wg0`) and PostgreSQL, reachable over SSH with passwordless sudo
 - An S3-compatible endpoint (MinIO in the lab, or real S3 with credentials)
 
+The default test VM is 1 GiB RAM, 1 vCPU, and a 10 GiB disk. `make test-cycle` runs three VMs concurrently in its
+second phase, so allow for their combined resource use plus host overhead and sufficient free disk space.
+
 Quick prerequisite install on Ubuntu: `sudo apt install ansible jq curl wireguard-tools awscli libvirt-clients`
 (Terraform and the Nomad CLI come from HashiCorp's apt repo or release zips.)
 

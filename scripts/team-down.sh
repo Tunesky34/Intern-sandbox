@@ -18,7 +18,8 @@ nomad_curl() {
 
 log "[1/4] Ansible: remove DB/user, bucket and WireGuard peer"
 # shellcheck disable=SC2046
-ansible-playbook "$ROOT/ansible/down.yml" $(ansible_extra_vars) || { warn "ansible down failed"; rc=1; }
+ANSIBLE_CONFIG="$ROOT/ansible/ansible.cfg" ansible-playbook "$ROOT/ansible/down.yml" \
+  $(ansible_extra_vars) || { warn "ansible down failed"; rc=1; }
 
 log "[2/4] Nomad: stop and purge any jobs in namespace $TEAM (Nomad refuses to delete a namespace with live jobs)"
 if [[ -n "${NOMAD_ADDR:-}" ]]; then

@@ -19,7 +19,8 @@ VM_IP="$(tf output -state="$TF_STATE" -raw vm_ip)"
 
 log "[2/3] Ansible: VM software, WireGuard peer, Postgres DB/user, bucket"
 # shellcheck disable=SC2046
-ansible-playbook "$ROOT/ansible/up.yml" $(ansible_extra_vars) -e "vm_ip=$VM_IP"
+ANSIBLE_CONFIG="$ROOT/ansible/ansible.cfg" ansible-playbook "$ROOT/ansible/up.yml" \
+  $(ansible_extra_vars) -e "vm_ip=$VM_IP"
 
 log "[3/3] Done. Summary for $TEAM"
 cat <<SUMMARY

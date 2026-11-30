@@ -30,7 +30,7 @@ check_absent() {
   fi
 }
 
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
+SSH_OPTS=(-i "$SSH_PRIVATE_KEY_FILE" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
 # shellcheck disable=SC2029  # the remote command is built locally on purpose
 lab_ssh() { local host="$1"; shift; ssh "${SSH_OPTS[@]}" "${LAB_SSH_USER:-root}@$host" "$@"; }
 s3() { if [[ -n "${S3_ENDPOINT_URL:-}" ]]; then aws --endpoint-url "$S3_ENDPOINT_URL" "$@"; else aws "$@"; fi; }
