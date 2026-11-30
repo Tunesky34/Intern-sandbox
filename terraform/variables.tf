@@ -44,15 +44,15 @@ variable "vm_user" {
 
 variable "vm_memory_mb" {
   type    = number
-  default = 2048
+  default = 1024
 }
 
 variable "vm_vcpus" {
   type    = number
-  default = 2
+  default = 1
 }
 
 variable "vm_disk_gb" {
   type    = number
-  default = 20
+  default = 10
 }
