@@ -14,9 +14,11 @@ load_config() {
   # shellcheck disable=SC1091
   . "$ROOT/config.env"
   set +a
-  : "${LIBVIRT_POOL:=default}" "${WG_INTERFACE:=wg0}" "${WG_SUBNET_PREFIX:=10.88.0}"
+  : "${LIBVIRT_POOL:=default}" "${WG_INTERFACE:=wg0}" "${WG_SUBNET_PREFIX:=10.88}" "${WG_TIER:=1}"
   : "${PG_PORT:=5432}" "${VM_SSH_USER:=sandbox}" "${S3_ENDPOINT_URL:=}"
-  export LIBVIRT_POOL WG_INTERFACE WG_SUBNET_PREFIX PG_PORT VM_SSH_USER S3_ENDPOINT_URL
+  [[ "$WG_SUBNET_PREFIX" =~ ^[0-9]+\.[0-9]+$ ]] || die "WG_SUBNET_PREFIX must contain two octets, e.g. 10.88"
+  (( WG_TIER >= 0 && WG_TIER <= 255 )) || die "WG_TIER must be 0..255"
+  export LIBVIRT_POOL WG_INTERFACE WG_SUBNET_PREFIX WG_TIER PG_PORT VM_SSH_USER S3_ENDPOINT_URL
 }
 
 # init_team <name>: validates the name and derives every per-team value in one place.
@@ -32,7 +34,7 @@ init_team() {
   DB_NAME="${TEAM//-/_}"
   DB_USER="$DB_NAME"
   BUCKET="${TEAM}-bucket"
-  WG_IP="${WG_SUBNET_PREFIX}.$((10 + TEAM_NUM))"
+  WG_IP="${WG_SUBNET_PREFIX}.${WG_TIER}.$((10 + TEAM_NUM))"
   # shellcheck disable=SC2034  # used by the callers that source this file
   TF_VARS=(
     -var "team=$TEAM" -var "team_number=$TEAM_NUM"

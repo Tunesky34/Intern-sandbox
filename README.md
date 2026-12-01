@@ -18,7 +18,7 @@ secrets; an engineer applies the reviewed PR using [docs/runbook.md](docs/runboo
 | VM | `lab-team-03-vm` at 10.77.3.10 (Ubuntu cloud image) | Terraform |
 | VM software | Docker, git, jq, chrony | Ansible `vm_base` |
 | Nomad namespace, ACL policy, client token | `lab-team-03`, `lab-team-03`, `lab-team-03-token` | Terraform |
-| WireGuard peer | block `# BEGIN TEAM lab-team-03` in `wg0.conf`, IP 10.88.0.13 | Ansible `wireguard_peer` |
+| WireGuard peer | block `# BEGIN TEAM lab-team-03` in `wg0.conf`, IP 10.88.1.13 (tier 1) | Ansible `wireguard_peer` |
 | Postgres database + login role | `lab_team_03` / `lab_team_03` (random 24-char password) | Ansible `postgres_team` |
 | S3 bucket | `lab-team-03-bucket` | Ansible `bucket` |
 
@@ -62,7 +62,8 @@ make test-cycle                     # acceptance test: 3 teams up/down in a row,
 make lint                           # shellcheck, terraform fmt/validate, ansible syntax-check + lint
 ```
 
-`TEAM` must look like `lab-team-01` ... `lab-team-99` (the number picks the subnet and WireGuard IP, so two teams never collide).
+`TEAM` must look like `lab-team-01` ... `lab-team-99`. Set `WG_TIER` in `config.env`; the WireGuard peer address is
+`<WG_SUBNET_PREFIX>.<WG_TIER>.<10+team number>` (for example, tier 1 and `lab-team-03` use `10.88.1.13`).
 
 ## How teardown guarantees "nothing left behind"
 

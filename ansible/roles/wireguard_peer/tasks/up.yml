@@ -65,6 +65,6 @@
       [Peer]
       PublicKey = {{ wireguard_peer_server_pub.stdout }}
       Endpoint = {{ wg_endpoint }}
-      AllowedIPs = {{ wg_subnet_prefix }}.0/24, {{ team_subnet }}
+      AllowedIPs = {{ wg_network }}, {{ team_subnet }}
       PersistentKeepalive = 25
   no_log: true

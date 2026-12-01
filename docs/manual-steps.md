@@ -8,7 +8,7 @@ verify it, how to undo it, and what typically gets left behind. The automation i
 > "Create" and "Undo" columns here first; the Terraform/Ansible follow this table.
 
 Variables used below: `TEAM=lab-team-03`, `N=3` (team number), `DB=lab_team_03`, `BUCKET=lab-team-03-bucket`,
-`WGIP=10.88.0.13` (10.88.0.(10+N)), `SUBNET=10.77.3.0/24`, `VMIP=10.77.3.10`.
+`WGIP=10.88.1.13` (10.88.<tier>.(10+N)), `SUBNET=10.77.3.0/24`, `VMIP=10.77.3.10`.
 
 | # | Piece | Order to create | Order to remove |
 |---|---|---|---|
@@ -79,12 +79,12 @@ works, and the same token is denied in another namespace.
 **Create** (on the WireGuard hub):
 ```bash
 umask 077; wg genkey | tee $TEAM.key | wg pubkey > $TEAM.pub
-sudo wg set wg0 peer "$(cat $TEAM.pub)" allowed-ips 10.88.0.13/32        # live
-printf '\n[Peer]\n# %s\nPublicKey = %s\nAllowedIPs = 10.88.0.13/32\n' $TEAM "$(cat $TEAM.pub)" | sudo tee -a /etc/wireguard/wg0.conf
+sudo wg set wg0 peer "$(cat $TEAM.pub)" allowed-ips 10.88.1.13/32        # live; tier 1 example
+printf '\n[Peer]\n# %s\nPublicKey = %s\nAllowedIPs = 10.88.1.13/32\n' $TEAM "$(cat $TEAM.pub)" | sudo tee -a /etc/wireguard/wg0.conf
 ```
-Give the team a client config: their private key, `Address = 10.88.0.13/32`, the hub's public key and endpoint,
-`AllowedIPs = 10.88.0.0/24, 10.77.3.0/24`, `PersistentKeepalive = 25`.
-**Verify:** `sudo wg show wg0 allowed-ips | grep 10.88.0.13`; after the team connects, `sudo wg show wg0` shows a recent handshake.
+Give the team a client config: their private key, `Address = 10.88.1.13/32`, the hub's public key and endpoint,
+`AllowedIPs = 10.88.1.0/24, 10.77.3.0/24`, `PersistentKeepalive = 25`.
+**Verify:** `sudo wg show wg0 allowed-ips | grep 10.88.1.13`; after the team connects, `sudo wg show wg0` shows a recent handshake.
 **Undo:** `sudo wg set wg0 peer <pubkey> remove` **and** delete the `[Peer]` block from `wg0.conf`; shred the key files.
 **Leftover risk:** removing only the live peer means it returns after a restart; removing only the file leaves it live. Private key files left on disk.
 

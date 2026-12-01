@@ -5,5 +5,5 @@ terraform/.terraform.lock.hcl.bak
 *.tfstate
 *.tfstate.backup
 *.retry
-*.ansible-ssh=key
-*.ansible-ssh=key.pub
+ansible-ssh=key
+ansible-ssh=key.pub

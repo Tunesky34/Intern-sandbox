@@ -52,5 +52,6 @@ what remains; fix it and re-run (it is safe to repeat).
 - Every object is named from `TEAM`, and `TEAM` is validated (`lab-team-01..99`), so a typo cannot match other resources.
 - The WireGuard role edits only its own `# BEGIN/END TEAM <name>` block; other peers are untouched.
 - Postgres teardown drops only `lab_team_NN`; S3 teardown removes only `lab-team-NN-bucket`.
-- Subnet and WireGuard IP are derived from the team number: confirm 10.77.N.0/24 and 10.88.0.(10+N) are free in the real network
+- The VM subnet is derived from the team number; the WireGuard IP is tiered: confirm 10.77.N.0/24 and
+  10.88.<WG_TIER>.(10+N) are free in the real network
   before first use (change the constants in `terraform/main.tf`, `scripts/lib.sh`, `ansible/group_vars/all.yml` together).
