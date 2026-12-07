@@ -37,7 +37,8 @@ fi
 
 log "[3/4] Terraform: destroy VM, network, Nomad namespace + ACL"
 if [[ -d "$STATE_DIR" ]]; then
-  tf destroy -auto-approve -input=false -state="$TF_STATE" "${TF_VARS[@]}" || { warn "terraform destroy failed"; rc=1; }
+  tf_init_state
+  tf destroy -auto-approve -input=false "${TF_VARS[@]}" || { warn "terraform destroy failed"; rc=1; }
 else
   echo "  (no Terraform state for $TEAM - nothing to destroy)"
 fi

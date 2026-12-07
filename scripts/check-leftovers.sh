@@ -40,7 +40,8 @@ echo "Leftover check for $TEAM"
 # 1. Local state --------------------------------------------------------------
 if [[ -d "$STATE_DIR" ]]; then fail "local state dir exists: $STATE_DIR"; else pass "local state dir gone"; fi
 if [[ -f "$TF_STATE" ]]; then
-  check_absent "terraform state empty" '.' tf state list -state="$TF_STATE"
+  tf_init_state
+  check_absent "terraform state empty" '.' tf state list
 fi
 
 # 2. Hypervisor ---------------------------------------------------------------
