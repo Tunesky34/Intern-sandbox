@@ -10,7 +10,7 @@ output "nomad_namespace" {
   value = nomad_namespace.team.name
 }
 
-output "nomad_token" {
-  value     = nomad_acl_token.team.secret_id
-  sensitive = true
+output "nomad_token_accessor" {
+  description = "Non-secret accessor used to retrieve the team token during provisioning"
+  value       = nomad_acl_token.team.accessor_id
 }

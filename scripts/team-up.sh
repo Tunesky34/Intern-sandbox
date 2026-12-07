@@ -3,7 +3,7 @@
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 init_team "${1:-${TEAM:-}}"
-for t in terraform ansible-playbook aws wg; do need "$t"; done
+for t in terraform ansible-playbook aws wg curl jq; do need "$t"; done
 : "${SSH_PRIVATE_KEY_FILE:?SSH_PRIVATE_KEY_FILE not set in config.env}"
 preflight_lab
 
@@ -12,10 +12,14 @@ trap 'warn "team-up failed part-way. Nothing is lost: run  make team-down TEAM=$
 mkdir -p "$STATE_DIR"; chmod 700 "$STATE_DIR"
 
 log "[1/3] Terraform: network, VM, Nomad namespace + ACL for $TEAM"
-tf apply -auto-approve -input=false -state="$TF_STATE" "${TF_VARS[@]}"
+tf_init_state
+tf apply -auto-approve -input=false "${TF_VARS[@]}"
 
-VM_IP="$(tf output -state="$TF_STATE" -raw vm_ip)"
-( umask 077; tf output -state="$TF_STATE" -raw nomad_token > "$STATE_DIR/nomad-token" )
+VM_IP="$(tf output -raw vm_ip)"
+NOMAD_TOKEN_ACCESSOR="$(tf output -raw nomad_token_accessor)"
+NOMAD_TOKEN_VALUE="$(curl -fsS -H "X-Nomad-Token: ${NOMAD_TOKEN:?NOMAD_TOKEN not set}" \
+  "$NOMAD_ADDR/v1/acl/token/$NOMAD_TOKEN_ACCESSOR" | jq -er '.SecretID // .SecretId // .secret_id')"
+( umask 077; printf '%s\n' "$NOMAD_TOKEN_VALUE" > "$STATE_DIR/nomad-token" )
 
 log "[2/3] Ansible: VM software, WireGuard peer, Postgres DB/user, bucket"
 # shellcheck disable=SC2046

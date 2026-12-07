@@ -31,6 +31,7 @@ init_team() {
   load_config
   STATE_DIR="$ROOT/.state/$TEAM"
   TF_STATE="$STATE_DIR/terraform.tfstate"
+  TF_DATA_DIR="$STATE_DIR/.terraform"
   DB_NAME="${TEAM//-/_}"
   DB_USER="$DB_NAME"
   BUCKET="${TEAM}-bucket"
@@ -44,10 +45,15 @@ init_team() {
     -var "ssh_public_key_file=${SSH_PUBLIC_KEY_FILE:?SSH_PUBLIC_KEY_FILE not set in config.env}"
     -var "vm_user=$VM_SSH_USER"
   )
-  export TEAM TEAM_NUM STATE_DIR TF_STATE DB_NAME DB_USER BUCKET WG_IP
+  export TEAM TEAM_NUM STATE_DIR TF_STATE TF_DATA_DIR DB_NAME DB_USER BUCKET WG_IP
 }
 
-tf() { terraform -chdir="$ROOT/terraform" "$@"; }
+tf() { TF_DATA_DIR="$TF_DATA_DIR" terraform -chdir="$ROOT/terraform" "$@"; }
+
+tf_init_state() {
+  mkdir -p "$TF_DATA_DIR"
+  tf init -input=false -reconfigure -backend-config="path=$TF_STATE" >/dev/null
+}
 
 need() { command -v "$1" >/dev/null 2>&1 || die "'$1' is required but not installed"; }
 

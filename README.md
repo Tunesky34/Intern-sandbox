@@ -62,6 +62,9 @@ make test-cycle                     # acceptance test: 3 teams up/down in a row,
 make lint                           # shellcheck, terraform fmt/validate, ansible syntax-check + lint
 ```
 
+Every push and pull request runs Gitleaks. Keep `config.env`, private keys, and `.state/` local; use
+`config.env.example` as the shareable configuration template.
+
 `TEAM` must look like `lab-team-01` ... `lab-team-99`. Set `WG_TIER` in `config.env`; the WireGuard peer address is
 `<WG_SUBNET_PREFIX>.<WG_TIER>.<10+team number>` (for example, tier 1 and `lab-team-03` use `10.88.1.13`).
 

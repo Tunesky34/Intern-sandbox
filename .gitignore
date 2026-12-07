@@ -5,6 +5,12 @@ terraform/.terraform.lock.hcl.bak
 *.tfstate
 *.tfstate.backup
 *.retry
+# Private keys and local credential files. Keep these broad so renamed keys
+# cannot be committed accidentally.
+*.pem
+*.key
+id_*
+*-ssh*
 ansible-ssh=key
 ansible-ssh=key.pub
 ansible-key
